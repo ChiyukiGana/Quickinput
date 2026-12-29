@@ -366,6 +366,9 @@
        <property name="focusPolicy">
         <enum>Qt::FocusPolicy::ClickFocus</enum>
        </property>
+       <property name="toolTip">
+        <string>Key: Shift Delete</string>
+       </property>
        <property name="text">
         <string>删除分组</string>
        </property>
@@ -396,6 +399,9 @@
        </property>
        <property name="focusPolicy">
         <enum>Qt::FocusPolicy::ClickFocus</enum>
+       </property>
+       <property name="toolTip">
+        <string>Key: Delete</string>
        </property>
        <property name="text">
         <string>删除</string>

@@ -17,6 +17,7 @@ enum class QiEvent
 	wid_close = QEvent::User + 1,
 	main_show,
 	main_hide,
+	main_fucus_change,
 	rec_start,
 	rec_stop,
 	rec_close,
@@ -118,11 +119,19 @@ struct ClickData
 };
 struct SettingsData
 {
+	enum AutoEnableMode
+	{
+		AE_disable = 0,
+		AE_lostFocus = 1,
+		AE_windowHidden = 2
+	};
+
 	QString lang;
 	QString ocr_current;
 	int ocr_thread = 0;
 	int save_type = Macro::StorageType::JSON;
 	int theme = 0;
+	int autoEnableMode = AE_lostFocus;
 	short key1 = VK_F8;
 	short key2 = 0;
 	short recKey = VK_F8;
@@ -130,7 +139,6 @@ struct SettingsData
 	bool driver = false;
 #endif
 	bool recTrack = true;
-	bool defOn = true;
 	bool showTips = false;
 	bool audFx = false;
 	bool minMode = false;
@@ -180,6 +188,10 @@ struct Widget
 	void hide() const
 	{
 		if (main) QApplication::postEvent(main, new QEvent(static_cast<QEvent::Type>(QiEvent::main_hide)));
+	}
+	void fucusChange() const
+	{
+		if (main) QApplication::postEvent(main, new QEvent(static_cast<QEvent::Type>(QiEvent::main_fucus_change)));
 	}
 	void recordStart() const
 	{

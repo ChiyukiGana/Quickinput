@@ -23,7 +23,7 @@ private:
 	void SelectColor(QiUi::PopTextInfo& p);
 	void Update();
 
-	bool event(QEvent* e);
+	DisableKeyToClose;
 	bool eventFilter(QObject* obj, QEvent* e);
 	void showEvent(QShowEvent*);
 };

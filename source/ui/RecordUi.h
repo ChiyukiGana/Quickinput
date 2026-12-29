@@ -19,7 +19,7 @@ private:
 	void RecStop();
 	void RecClose();
 
-	bool event(QEvent*);
+	DisableKeyToClose;
 	bool eventFilter(QObject*, QEvent*);
 	void showEvent(QShowEvent*);
 	void customEvent(QEvent*);

@@ -13,6 +13,6 @@ public:
 private:
 	void StyleGroup();
 
-	bool event(QEvent*);
+	DisableKeyToClose;
 	void showEvent(QShowEvent*);
 };

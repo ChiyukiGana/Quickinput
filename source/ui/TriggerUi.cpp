@@ -74,7 +74,7 @@ void TriggerUi::Event()
 			ui.force_stop_check->blockSignals(false);
 
 			ui.hide_state_check->blockSignals(true);
-			ui.hide_state_check->setChecked(macro.forceStop);
+			ui.hide_state_check->setChecked(macro.hideState);
 			ui.hide_state_check->blockSignals(false);
 
 			ui.mode_combo->blockSignals(true);
@@ -194,7 +194,9 @@ void TriggerUi::Event()
 	connect(ui.var_button, &QPushButton::clicked, this, [this] {
 		if (!ItemCurrented()) return;
 		QCodeDialog edit(true);
+		Qi::widget.dialogActive = true;
 		QString text = edit.Start(currentMacro->script);
+		Qi::widget.dialogActive = false;
 		if (text != currentMacro->script)
 		{
 			currentMacro->script = text;
@@ -467,6 +469,7 @@ void TriggerUi::TableUpdate()
 		TableState(mgPos);
 		ui.macroGroup_table->setFold(table, Qi::group.fold[mg.name]);
 	}
+	ui.macroGroup_table->update();
 }
 
 void TriggerUi::VarEditUpdate(const Macro* macro)

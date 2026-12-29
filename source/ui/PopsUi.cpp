@@ -249,15 +249,6 @@ void PopsUi::Update()
 	ui.disply_time_slider->setValue(Qi::ui.pop.time);
 }
 
-bool PopsUi::event(QEvent* e)
-{
-	if ((e->type() == QEvent::KeyPress) || (e->type() == QEvent::KeyRelease))
-	{
-		QKeyEvent* keyEvent = (QKeyEvent*)e;
-		if ((keyEvent->key() == Qt::Key_Escape) || (keyEvent->key() == Qt::Key_Return) || keyEvent->key() == Qt::Key_Enter || (keyEvent->key() == Qt::Key_Space)) return true;
-	}
-	return QDialogFrameless::event(e);
-}
 bool PopsUi::eventFilter(QObject* obj, QEvent* e)
 {
 	if (e->type() == QEvent::HoverEnter)

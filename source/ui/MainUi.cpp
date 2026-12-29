@@ -138,26 +138,14 @@ bool MainUi::event(QEvent* e)
 	if (e->type() == QEvent::WindowActivate)
 	{
 		Qi::widget.mainActive = true;
-		if (Qi::widget.onload)
-		{
-			if (Qi::state) QiTr::QiState(false);
-			QiTr::QiHook(false);
-		}
+		Qi::widget.fucusChange();
 	}
 	else if (e->type() == QEvent::WindowDeactivate)
 	{
 		Qi::widget.mainActive = false;
-		if (Qi::widget.onload && !Qi::widget.active())
-		{
-			QiTr::QiHook(true);
-			if (Qi::set.defOn) QiTr::QiState(true);
-		}
+		Qi::widget.fucusChange();
 	}
-	else if ((e->type() == QEvent::KeyPress) || (e->type() == QEvent::KeyRelease))
-	{
-		QKeyEvent* keyEvent = (QKeyEvent*)e;
-		if ((keyEvent->key() == Qt::Key_Return) || (keyEvent->key() == Qt::Key_Space)) return true;
-	}
+	CheckKeyToClose;
 	return QMainWindowFrameless::event(e);
 }
 bool MainUi::eventFilter(QObject* obj, QEvent* e)
@@ -184,6 +172,32 @@ void MainUi::customEvent(QEvent* e)
 	else if (e->type() == static_cast<int>(QiEvent::main_hide))
 	{
 		hide();
+	}
+	else if (e->type() == static_cast<int>(QiEvent::main_fucus_change))
+	{
+		if (Qi::widget.active())
+		{
+			if (Qi::widget.onload)
+			{
+				if (Qi::state) QiTr::QiState(false);
+				QiTr::QiHook(false);
+			}
+		}
+		else
+		{
+			if (Qi::widget.onload)
+			{
+				QiTr::QiHook(true);
+				if (Qi::set.autoEnableMode == SettingsData::AutoEnableMode::AE_lostFocus)
+				{
+					QiTr::QiState(true);
+				}
+				else if (Qi::set.autoEnableMode == SettingsData::AutoEnableMode::AE_windowHidden)
+				{
+					if (isHidden() || windowState() & Qt::WindowMinimized) QiTr::QiState(true);
+				}
+			}
+		}
 	}
 	else if (e->type() == static_cast<int>(QiEvent::lang_reload))
 	{

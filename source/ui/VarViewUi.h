@@ -26,7 +26,7 @@ private:
 	void TableUpdate(QTableWidget*, const QiVarMap);
 	void TableUpdate();
 
-	bool event(QEvent*);
+	DisableKeyToClose;
 	void showEvent(QShowEvent*);
 	void customEvent(QEvent*);
 };

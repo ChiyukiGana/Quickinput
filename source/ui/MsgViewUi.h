@@ -31,5 +31,7 @@ public:
 private:
 	void append(const MsgViewInfo& info, bool update = false);
 	void update();
+
+	DisableKeyToClose;
 	void customEvent(QEvent*);
 };

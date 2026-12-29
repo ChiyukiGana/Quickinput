@@ -75,9 +75,11 @@ public:
 			table->setFocusPolicy(Qt::NoFocus);
 			table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeMode::Stretch);
 			table->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
+			table->horizontalHeader()->installEventFilter(this);
 			table->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeMode::Fixed);
 			table->verticalHeader()->setDefaultAlignment(Qt::AlignCenter);
 			table->verticalHeader()->setDefaultSectionSize(0);
+			table->verticalHeader()->installEventFilter(this);
 			table->setSelectionBehavior(QAbstractItemView::SelectionBehavior::SelectRows);
 			table->setShowGrid(false);
 			table->setDropIndicatorShown(false);
@@ -231,6 +233,12 @@ public:
 		return false;
 	}
 
+	void update()
+	{
+		setReSize();
+		QTableWidget::update();
+	}
+
 private:
 	void setReSize()
 	{
@@ -293,16 +301,25 @@ private:
 
 	bool eventFilter(QObject* sender, QEvent* event)
 	{
-			if (event->type() == QEvent::Timer) setReSize();
-			else if (event->type() == QEvent::MouseButtonRelease)
+		if (event->type() == QEvent::MouseButtonRelease)
+		{
+			QVariant var = sender->property("parent_table");
+			if (var.isValid())
 			{
-				QVariant var = sender->property("parent_table");
-				if (var.isValid())
-				{
-					tableVisable(var.value<QTableWidget*>());
-					setReSize();
-				}
+				tableVisable(var.value<QTableWidget*>());
+				setReSize();
 			}
+		}
+		else if (event->type() == QEvent::Wheel)
+		{
+			QWheelEvent* w = static_cast<QWheelEvent*>(event);
+			QScrollBar* sb = verticalScrollBar();
+			if (sb)
+			{
+				sb->setValue(sb->value() - w->angleDelta().y());
+			}
+			return true;
+		}
 		return QTableWidget::eventFilter(sender, event);
 	}
 Q_SIGNALS:

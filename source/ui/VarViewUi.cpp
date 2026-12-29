@@ -146,18 +146,10 @@ void VarViewUi::TableUpdate()
 			TableUpdate(table, *varMap);
 			});
 	}
+	ui.macroGroup_table->update();
 	updating = false;
 }
 
-bool VarViewUi::event(QEvent* e)
-{
-	if ((e->type() == QEvent::KeyPress) || (e->type() == QEvent::KeyRelease))
-	{
-		QKeyEvent* keyEvent = (QKeyEvent*)e;
-		if ((keyEvent->key() == Qt::Key_Escape) || (keyEvent->key() == Qt::Key_Return) || keyEvent->key() == Qt::Key_Enter || (keyEvent->key() == Qt::Key_Space)) return true;
-	}
-	return QDialogFrameless::event(e);
-}
 void VarViewUi::showEvent(QShowEvent*)
 {
 	TableUpdate();

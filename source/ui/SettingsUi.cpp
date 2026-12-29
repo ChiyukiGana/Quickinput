@@ -108,7 +108,7 @@ void SettingsUi::Init()
 		for (size_t i = 0; i < Qi::ui.themes.size(); i++) ui.theme_combo->addItem(Qi::ui.themes[i].name);
 		QStandardItemModel* model = reinterpret_cast<QStandardItemModel*>(ui.theme_combo->view()->model());
 		for (size_t i = 0; i < model->rowCount(); i++) model->item(i)->setTextAlignment(Qt::AlignCenter);
-		if (Qi::set.theme >= Qi::ui.themes.size()) Qi::set.theme = 0;
+		Qi::set.theme = QiRange::Correct(Qi::set.theme, (int)Qi::ui.themes.size() - 1, 0, 0);
 		ui.theme_combo->setCurrentIndex(Qi::set.theme);
 	}
 	if ("macro save type")
@@ -118,8 +118,17 @@ void SettingsUi::Init()
 		ui.macro_save_combo->lineEdit()->setAlignment(Qt::AlignCenter);
 		ui.macro_save_combo->addItem("Json(可读)");
 		ui.macro_save_combo->addItem("Qim(体积小)");
-		if (Qi::set.save_type > Macro::StorageType::QIM) ui.macro_save_combo->setCurrentIndex(Macro::StorageType::JSON);
-		else ui.macro_save_combo->setCurrentIndex(Qi::set.save_type);
+		ui.macro_save_combo->setCurrentIndex(QiRange::Correct(Qi::set.save_type, Macro::StorageType::QIM, Macro::StorageType::JSON, Macro::StorageType::JSON));
+	}
+	if ("auto enable")
+	{
+		ui.autoEnable_mode_combo->setEditable(true);
+		ui.autoEnable_mode_combo->lineEdit()->setReadOnly(true);
+		ui.autoEnable_mode_combo->lineEdit()->setAlignment(Qt::AlignCenter);
+		ui.autoEnable_mode_combo->addItem("禁用");
+		ui.autoEnable_mode_combo->addItem("失去焦点");
+		ui.autoEnable_mode_combo->addItem("最小化/隐藏");
+		ui.autoEnable_mode_combo->setCurrentIndex(QiRange::Correct(Qi::set.autoEnableMode, SettingsData::AE_windowHidden, SettingsData::AE_disable, SettingsData::AE_disable));
 	}
 	if ("key edit")
 	{
@@ -159,7 +168,6 @@ void SettingsUi::Init()
 	ui.driver_check->setChecked(sets.driver && Qi::driver.isInit());
 #endif
 	ui.recordTrack_check->setChecked(sets.recTrack);
-	ui.enableDefault_check->setChecked(sets.defOn);
 	ui.showState_check->setChecked(sets.showTips);
 	ui.sound_check->setChecked(sets.audFx);
 	ui.hideDefault_check->setChecked(sets.minMode);
@@ -238,6 +246,13 @@ void SettingsUi::Event()
 			QiJson::SaveJson();
 		}
 		});
+	connect(ui.autoEnable_mode_combo, &QComboBox::currentIndexChanged, this, [this](int index) {
+		if (index >= 0 && index != Qi::set.autoEnableMode)
+		{
+			Qi::set.autoEnableMode = index;
+			QiJson::SaveJson();
+		}
+		});
 	connect(ui.stateKey_keyedit, &QKeyEdit::changed, this, [this] {
 		QKeyEditKeys keys = ui.stateKey_keyedit->keys();
 		Qi::set.key1 = Qi::set.key2 = 0;
@@ -275,7 +290,6 @@ void SettingsUi::Event()
 		});
 #endif
 	connect(ui.recordTrack_check, &QCheckBox::toggled, this, [this](bool state) { sets.recTrack = state; QiJson::SaveJson(); });
-	connect(ui.enableDefault_check, &QCheckBox::toggled, this, [this](bool state) { sets.defOn = state; QiJson::SaveJson(); });
 	connect(ui.showState_check, &QCheckBox::toggled, this, [this](bool state) { sets.showTips = state; QiJson::SaveJson(); });
 	connect(ui.sound_check, &QCheckBox::toggled, this, [this](bool state) { sets.audFx = state; QiJson::SaveJson(); });
 	connect(ui.hideDefault_check, &QCheckBox::toggled, this, [this](bool state) { sets.minMode = state; QiJson::SaveJson(); });
@@ -309,28 +323,37 @@ void SettingsUi::StyleGroup()
 	style_set_group(ui.driver_check, "check");
 #endif
 	style_set_group(ui.recordTrack_check, "check");
-	style_set_group(ui.enableDefault_check, "check");
 	style_set_group(ui.showState_check, "check");
 	style_set_group(ui.sound_check, "check");
 	style_set_group(ui.hideDefault_check, "check");
 	style_set_group(ui.pad_check, "check");
 	style_set_group(ui.allScreen_check, "check");
 	style_set_group(ui.start_check, "check");
+
 	style_set_group(ui.lang_combo, "combo");
 	ui.lang_combo->setView(new QListView());
 	style_set_group(ui.lang_combo->view(), "combo_body");
+
 	style_set_group(ui.ocr_lang_combo, "combo");
 	ui.ocr_lang_combo->setView(new QListView());
 	style_set_group(ui.ocr_lang_combo->view(), "combo_body");
+
 	style_set_group(ui.ocr_thread_combo, "combo");
 	ui.ocr_thread_combo->setView(new QListView());
 	style_set_group(ui.ocr_thread_combo->view(), "combo_body");
+
 	style_set_group(ui.theme_combo, "combo");
 	ui.theme_combo->setView(new QListView());
 	ui.theme_combo->style_set_group(view(), "combo_body");
+
 	style_set_group(ui.macro_save_combo, "combo");
 	ui.macro_save_combo->setView(new QListView());
 	style_set_group(ui.macro_save_combo->view(), "combo_body");
+
+	style_set_group(ui.autoEnable_mode_combo, "combo");
+	ui.autoEnable_mode_combo->setView(new QListView());
+	style_set_group(ui.autoEnable_mode_combo->view(), "combo_body");
+
 	style_set_group(ui.stateKey_keyedit, "line_edit");
 	style_set_group(ui.recordKey_keyedit, "line_edit");
 	ui.scrollArea_widget->setStyleSheet(QString("#") + ui.scrollArea_widget->objectName() + "{background-color:rgba(0,0,0,0)}");
@@ -356,13 +379,15 @@ void SettingsUi::LoadLanguage()
 		lang_save_t(ui.macro_save_label);
 		lang_save_cmb(ui.macro_save_combo);
 
+		lang_save_t(ui.autoEnable_mode_label);
+		lang_save_cmb(ui.autoEnable_mode_combo);
+
 		lang_save_t(ui.stateKey_label);
 		lang_save_t(ui.recordKey_label);
 #ifdef Q_DRIVER
 		lang_save_t(ui.driver_label);
 #endif
 		lang_save_t(ui.recordTrack_label);
-		lang_save_t(ui.enableDefault_label);
 		lang_save_t(ui.showState_label);
 		lang_save_t(ui.sound_label);
 		lang_save_t(ui.hideDefault_label);
@@ -389,6 +414,9 @@ void SettingsUi::LoadLanguage()
 	lang_load_t(ui.macro_save_label);
 	lang_load_cmb(ui.macro_save_combo);
 
+	lang_load_t(ui.autoEnable_mode_label);
+	lang_load_cmb(ui.autoEnable_mode_combo);
+
 	lang_load_t(ui.stateKey_label);
 	lang_load_ke(ui.stateKey_keyedit);
 	lang_load_t(ui.recordKey_label);
@@ -397,7 +425,6 @@ void SettingsUi::LoadLanguage()
 	lang_load_t(ui.driver_label);
 #endif
 	lang_load_t(ui.recordTrack_label);
-	lang_load_t(ui.enableDefault_label);
 	lang_load_t(ui.showState_label);
 	lang_load_t(ui.sound_label);
 	lang_load_t(ui.hideDefault_label);

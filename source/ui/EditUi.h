@@ -273,7 +273,7 @@ private:
 	void Back();
 	void Exit(bool save = true);
 
-	bool event(QEvent*);
+	DisableKeyToClose;
 	bool eventFilter(QObject*, QEvent*);
 	void showEvent(QShowEvent*);
 	void resizeEvent(QResizeEvent*);

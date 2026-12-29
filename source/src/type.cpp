@@ -36,11 +36,11 @@ namespace Qi
 			json.insert("key1", (int)set.key1);
 			json.insert("key2", (int)set.key2);
 			json.insert("recKey", (int)set.recKey);
+			json.insert("autoEnableMode", (int)set.autoEnableMode);
 #ifdef Q_DRIVER
 			json.insert("driver", (bool)Qi::set.driver);
 #endif
 			json.insert("recTrack", (bool)set.recTrack);
-			json.insert("defOn", (bool)set.defOn);
 			json.insert("showTips", (bool)set.showTips);
 			json.insert("audFx", (bool)set.audFx);
 			json.insert("minMode", (bool)set.minMode);
@@ -147,12 +147,13 @@ namespace Qi
 					set.key2 = key >> 16;
 				}
 
+				set.autoEnableMode = json.value("autoEnableMode").toInt();
+
 				set.recKey = json.value("recKey").toInt();
 #ifdef Q_DRIVER
 				set.driver = json.value("driver").toBool();
 #endif
 				set.recTrack = json.value("recTrack").toBool();
-				set.defOn = json.value("defOn").toBool();
 				set.showTips = json.value("showTips").toBool();
 				set.audFx = json.value("audFx").toBool();
 				set.minMode = json.value("minMode").toBool();

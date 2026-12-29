@@ -32,6 +32,9 @@ private:
 	bool isSold();
 	bool isMult();
 
+	void DeleteMacro();
+	void DeleteGroup();
+
 private:
 	void showEvent(QShowEvent*);
 	void customEvent(QEvent*);

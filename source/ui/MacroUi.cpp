@@ -41,6 +41,7 @@ void MacroUi::Init()
 		ui.macroGroup_table->verticalHeader()->setHidden(true);
 		ui.macroGroup_table->setAutoScroll(false);
 		ui.macroGroup_table->setEditTriggers(QAbstractItemView::EditTrigger::DoubleClicked);
+		ui.macroGroup_table->installEventFilter(this);
 	}
 }
 void MacroUi::Event()
@@ -182,35 +183,8 @@ void MacroUi::Event()
 		ResetWidget();
 		DisableWidget();
 		});
-	connect(ui.delete_group_button, &QPushButton::clicked, this, [this] {
-		if (!currentGroup) return;
-		if (currentGroup->macros.not_empty() && MsgBox::Warning(lang_trans("确认删除分组的全部宏?").toStdWString(), L"Warning", MB_ICONWARNING | MB_YESNO) != IDYES) return;
-		if (!currentGroup->remove())
-		{
-			MsgBox::Error(lang_trans("删除分组失败").toStdWString());
-			return;
-		}
-		groups->remove_of_find(currentGroup);
-		SelectGroup();
-		TableUpdate();
-		ResetWidget();
-		DisableWidget();
-		});
-	connect(ui.delete_button, &QPushButton::clicked, this, [this] {
-		if (!isMult()) return;
-		QiVectorIndex index;
-		for (auto& i : currentMacros)
-		{
-			size_t pos = currentGroup->macros.indexOf(i);
-			if (pos != Macros::end_pos) index.push_back(pos);
-			if (!QFile::moveToTrash(i->makePath())) MsgBox::Error(lang_trans("删除宏文件失败").toStdWString());
-		}
-		currentGroup->macros.remove(index);
-
-		TableUpdate();
-		ResetWidget();
-		DisableWidget();
-		});
+	connect(ui.delete_group_button, &QPushButton::clicked, this, [this] { DeleteGroup(); });
+	connect(ui.delete_button, &QPushButton::clicked, this, [this] { DeleteMacro(); });
 }
 void MacroUi::StyleGroup()
 {
@@ -305,6 +279,8 @@ void MacroUi::TableUpdate()
 		}
 		ui.macroGroup_table->setFold(table, Qi::group.fold[mg.name]);
 	}
+	ui.macroGroup_table->update();
+
 	Qi::widget.varViewReload();
 	updating = false;
 }
@@ -368,6 +344,38 @@ bool MacroUi::SelectGroup()
 bool MacroUi::isSold() { return (currentGroup && currentMacros.size() == 1); }
 bool MacroUi::isMult() { return (currentGroup && currentMacros.size()); }
 
+void MacroUi::DeleteMacro()
+{
+	if (!isMult()) return;
+	QiVectorIndex index;
+	for (auto& i : currentMacros)
+	{
+		size_t pos = currentGroup->macros.indexOf(i);
+		if (pos != Macros::end_pos) index.push_back(pos);
+		if (!QFile::moveToTrash(i->makePath())) MsgBox::Error(lang_trans("删除宏文件失败").toStdWString());
+	}
+	currentGroup->macros.remove(index);
+
+	TableUpdate();
+	ResetWidget();
+	DisableWidget();
+}
+void MacroUi::DeleteGroup()
+{
+	if (!currentGroup) return;
+	if (currentGroup->macros.not_empty() && MsgBox::Warning(lang_trans("确认删除分组的全部宏?").toStdWString(), L"Warning", MB_ICONWARNING | MB_YESNO) != IDYES) return;
+	if (!currentGroup->remove())
+	{
+		MsgBox::Error(lang_trans("删除分组失败").toStdWString());
+		return;
+	}
+	groups->remove_of_find(currentGroup);
+	SelectGroup();
+	TableUpdate();
+	ResetWidget();
+	DisableWidget();
+}
+
 void MacroUi::showEvent(QShowEvent*)
 {
 	ResetWidget();
@@ -398,7 +406,7 @@ void MacroUi::customEvent(QEvent* e)
 		if (!Qi::widget.onload)
 		{
 			Qi::widget.onload = true;
-			if (Qi::set.minMode && Qi::set.defOn) QApplication::sendEvent(Qi::widget.main, new QEvent(QEvent::WindowDeactivate));
+			if (Qi::set.minMode && Qi::set.autoEnableMode != SettingsData::AutoEnableMode::AE_disable) Qi::widget.fucusChange();
 		}
 	}
 	else if (e->type() == static_cast<int>(QiEvent::mac_edit_exit))
@@ -432,117 +440,134 @@ void MacroUi::customEvent(QEvent* e)
 }
 bool MacroUi::eventFilter(QObject* sender, QEvent* event)
 {
-	static const QString itemMime = "application/x-qabstractitemmodeldatalist";
-	static const QString headerMime = "application/x-qheaderview-section";
-	static QObject* enter;
-
-	const int tableType = sender->property("tableType").toInt();
-	const int tableIndex = sender->property("tableIndex").toInt();
-
-	if (event->type() == QEvent::MouseMove)
+	if (sender == ui.macroGroup_table)
 	{
-		if (tableType == table_groups && tableIndex > 0 && sender->property("press").toBool())
+		if (event->type() == QEvent::KeyRelease)
 		{
-			QDrag* drag = new QDrag(sender);
-			QMimeData* mimeData = new QMimeData;
-			mimeData->setData(headerMime, QByteArray::number(tableIndex));
-			drag->setMimeData(mimeData);
-			drag->exec(Qt::DropAction::MoveAction);
-
-			if (enter)
+			if (sender == ui.macroGroup_table)
 			{
-				const int index = enter->property("tableIndex").toInt();
+				QKeyEvent* key = (QKeyEvent*)event;
+				if (key->key() == Qt::Key_Delete)
+				{
+					(key->modifiers() == Qt::ShiftModifier) ? DeleteGroup() : DeleteMacro();
+				}
+			}
+		}
+	}
+	else
+	{
+		static const QString itemMime = "application/x-qabstractitemmodeldatalist";
+		static const QString headerMime = "application/x-qheaderview-section";
+		static QObject* enter;
+
+		const int tableType = sender->property("tableType").toInt();
+		const int tableIndex = sender->property("tableIndex").toInt();
+
+		if (event->type() == QEvent::MouseMove)
+		{
+			if (tableType == table_groups && tableIndex > 0 && sender->property("press").toBool())
+			{
+				QDrag* drag = new QDrag(sender);
+				QMimeData* mimeData = new QMimeData;
+				mimeData->setData(headerMime, QByteArray::number(tableIndex));
+				drag->setMimeData(mimeData);
+				drag->exec(Qt::DropAction::MoveAction);
+
+				if (enter)
+				{
+					const int index = enter->property("tableIndex").toInt();
+					if (index > 0 && tableIndex > 0 && index != tableIndex)
+					{
+						Qi::macroGroups.move(tableIndex, index);
+						QiJson::SaveJson();
+						TableUpdate();
+						ResetWidget();
+						DisableWidget();
+					}
+				}
+
+				sender->setProperty("press", false);
+				return true;
+			}
+		}
+		if (event->type() == QEvent::MouseButtonPress)
+		{
+			if (tableType == table_groups && tableIndex > 0) sender->setProperty("press", true);
+		}
+		else if (event->type() == QEvent::MouseButtonRelease)
+		{
+			if (tableType == table_groups && tableIndex > 0) sender->setProperty("press", false);
+		}
+		else if (event->type() == QEvent::DragEnter)
+		{
+			enter = nullptr;
+			QDragEnterEvent* dragEnter = (QDragEnterEvent*)event;
+			if (tableType == table_macros && dragEnter->mimeData()->hasFormat(itemMime))
+			{
+				QStandardItemModel model;
+				model.dropMimeData(dragEnter->mimeData(), Qt::CopyAction, 0, 0, QModelIndex());
+				if (model.rowCount() < 1) return QWidget::eventFilter(sender, event);
+
+				if (model.item(0)->data(DataRole::type).toInt() == table_macros && model.item(0)->data(DataRole::group).toInt() != tableIndex)
+				{
+					dragEnter->acceptProposedAction();
+				}
+			}
+			else if (tableType == table_groups && dragEnter->mimeData()->hasFormat(headerMime))
+			{
+				const int index = dragEnter->mimeData()->data(headerMime).toInt();
 				if (index > 0 && tableIndex > 0 && index != tableIndex)
 				{
-					Qi::macroGroups.move(tableIndex, index);
-					QiJson::SaveJson();
+					dragEnter->acceptProposedAction();
+					enter = sender;
+					return false;
+				}
+			}
+			return true;
+		}
+		else if (event->type() == QEvent::DragLeave)
+		{
+			if (tableType == table_groups) enter = nullptr;
+		}
+		else if (event->type() == QEvent::Drop)
+		{
+			QDropEvent* dropEvent = (QDropEvent*)event;
+			if (tableType == table_macros && dropEvent->mimeData()->hasFormat(itemMime))
+			{
+				QStandardItemModel model;
+				model.dropMimeData(dropEvent->mimeData(), Qt::CopyAction, 0, 0, QModelIndex());
+
+				if (tableIndex >= groups->size()) return true;
+				QiVectorIndex moveIndex;
+				int selected_groupIndex = -1;
+				for (size_t i = 0; i < model.rowCount(); i++)
+				{
+					QStandardItem* item = model.item(i);
+					const int groupIndex = item->data(DataRole::group).toInt();
+					const int macroIndex = item->data(DataRole::macro).toInt();
+					if (groupIndex >= groups->size() || tableIndex == groupIndex) break;
+
+					if (selected_groupIndex == -1) selected_groupIndex = groupIndex;
+					else if (selected_groupIndex != groupIndex)
+					{
+						selected_groupIndex = -1;
+						break;
+					}
+					moveIndex.push_back(macroIndex);
+				}
+
+				if (selected_groupIndex != -1)
+				{
+					MacroGroup& old_group = groups->at(selected_groupIndex);
+					MacroGroup& new_group = groups->at(tableIndex);
+					new_group.moveIn(old_group, moveIndex);
 					TableUpdate();
 					ResetWidget();
 					DisableWidget();
 				}
 			}
-
-			sender->setProperty("press", false);
 			return true;
 		}
-	}
-	if (event->type() == QEvent::MouseButtonPress)
-	{
-		if (tableType == table_groups && tableIndex > 0) sender->setProperty("press", true);
-	}
-	else if (event->type() == QEvent::MouseButtonRelease)
-	{
-		if (tableType == table_groups && tableIndex > 0) sender->setProperty("press", false);
-	}
-	else if (event->type() == QEvent::DragEnter)
-	{
-		enter = nullptr;
-		QDragEnterEvent* dragEnter = (QDragEnterEvent*)event;
-		if (tableType == table_macros && dragEnter->mimeData()->hasFormat(itemMime))
-		{
-			QStandardItemModel model;
-			model.dropMimeData(dragEnter->mimeData(), Qt::CopyAction, 0, 0, QModelIndex());
-			if (model.rowCount() < 1) return QWidget::eventFilter(sender, event);
-
-			if (model.item(0)->data(DataRole::type).toInt() == table_macros && model.item(0)->data(DataRole::group).toInt() != tableIndex)
-			{
-				dragEnter->acceptProposedAction();
-			}
-		}
-		else if (tableType == table_groups && dragEnter->mimeData()->hasFormat(headerMime))
-		{
-			const int index = dragEnter->mimeData()->data(headerMime).toInt();
-			if (index > 0 && tableIndex > 0 && index != tableIndex)
-			{
-				dragEnter->acceptProposedAction();
-				enter = sender;
-				return false;
-			}
-		}
-		return true;
-	}
-	else if (event->type() == QEvent::DragLeave)
-	{
-		if (tableType == table_groups) enter = nullptr;
-	}
-	else if (event->type() == QEvent::Drop)
-	{
-		QDropEvent* dropEvent = (QDropEvent*)event;
-		if (tableType == table_macros && dropEvent->mimeData()->hasFormat(itemMime))
-		{
-			QStandardItemModel model;
-			model.dropMimeData(dropEvent->mimeData(), Qt::CopyAction, 0, 0, QModelIndex());
-
-			if (tableIndex >= groups->size()) return true;
-			QiVectorIndex moveIndex;
-			int selected_groupIndex = -1;
-			for (size_t i = 0; i < model.rowCount(); i++)
-			{
-				QStandardItem* item = model.item(i);
-				const int groupIndex = item->data(DataRole::group).toInt();
-				const int macroIndex = item->data(DataRole::macro).toInt();
-				if (groupIndex >= groups->size() || tableIndex == groupIndex) break;
-
-				if (selected_groupIndex == -1) selected_groupIndex = groupIndex;
-				else if (selected_groupIndex != groupIndex)
-				{
-					selected_groupIndex = -1;
-					break;
-				}
-				moveIndex.push_back(macroIndex);
-			}
-
-			if (selected_groupIndex != -1)
-			{
-				MacroGroup& old_group = groups->at(selected_groupIndex);
-				MacroGroup& new_group = groups->at(tableIndex);
-				new_group.moveIn(old_group, moveIndex);
-				TableUpdate();
-				ResetWidget();
-				DisableWidget();
-			}
-		}
-		return true;
 	}
 	return QWidget::eventFilter(sender, event);
 }

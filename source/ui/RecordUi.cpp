@@ -93,15 +93,6 @@ void RecordUi::RecClose()
 	close();
 }
 
-bool RecordUi::event(QEvent* e)
-{
-	if ((e->type() == QEvent::KeyPress) || (e->type() == QEvent::KeyRelease))
-	{
-		QKeyEvent* keyEvent = (QKeyEvent*)e;
-		if ((keyEvent->key() == Qt::Key_Escape) || (keyEvent->key() == Qt::Key_Return) || keyEvent->key() == Qt::Key_Enter || (keyEvent->key() == Qt::Key_Space)) return true;
-	}
-	return QDialogFrameless::event(e);
-}
 bool RecordUi::eventFilter(QObject* obj, QEvent* e)
 {
 	if ((e->type() == QEvent::KeyPress) || (e->type() == QEvent::KeyRelease)) return true;

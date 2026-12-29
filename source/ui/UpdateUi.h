@@ -11,6 +11,4 @@ public:
 
 private:
 	void StyleGroup();
-
-	bool event(QEvent* e);
 };
