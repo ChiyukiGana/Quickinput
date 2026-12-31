@@ -490,7 +490,7 @@ bool MacroUi::eventFilter(QObject* sender, QEvent* event)
 				return true;
 			}
 		}
-		if (event->type() == QEvent::MouseButtonPress)
+		else if (event->type() == QEvent::MouseButtonPress)
 		{
 			if (tableType == table_groups && tableIndex > 0) sender->setProperty("press", true);
 		}

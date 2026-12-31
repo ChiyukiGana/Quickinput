@@ -314,7 +314,7 @@
             <enum>Qt::FocusPolicy::ClickFocus</enum>
            </property>
            <property name="toolTip">
-            <string>按下停止键后立刻停止宏，否则运行完最后一次才停止</string>
+            <string>隐藏状态提示</string>
            </property>
            <property name="layoutDirection">
             <enum>Qt::LayoutDirection::RightToLeft</enum>

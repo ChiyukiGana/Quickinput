@@ -50,11 +50,12 @@ public:
 
 struct Clicker
 {
-	enum Mode { press, toggle };
+	enum Mode { press, toggle, bind, replace };
 	bool state = false;
 	short key1 = VK_LBUTTON;
 	short key2 = VK_LBUTTON;
 	int interval = 100;
+	int count = 0;
 	int mode = press;
 	QiClickerThread thread;
 };
@@ -144,6 +145,7 @@ struct SettingsData
 	bool minMode = false;
 	bool pad = false;
 	bool allScreen = false;
+	bool forceBreak = false;
 	// eidt
 	bool tabLock = false;
 	bool tabHideTip = false;
@@ -280,9 +282,9 @@ struct Widget
 	}
 };
 
-class KeyState : protected std::array<bool, Qi::key_size>
+class KeyState : protected Qi::KeyMap
 {
-	using base = std::array<bool, Qi::key_size>;
+	using base = Qi::KeyMap;
 	std::mutex m;
 public:
 	KeyState() { base::fill(false); };
@@ -330,13 +332,15 @@ namespace Qi
 	inline QPopText* popText = nullptr;
 	inline QWindowSelector* windowSelector = nullptr;
 	// input
-	inline std::array<bool, Qi::key_size> keyState; // use for trigger, single threaded
+	inline KeyMap keyState; // use for trigger, single threaded
+	inline KeyMap keyReplace; // use for replace clicker, single threaded
 	inline KeyState keyBlock;
 	inline std::atomic_int curBlock = 0;
 #ifdef Q_KEYEDIT_PAD_ENABLED
 	inline XBoxPad xboxpad;
 #endif
 	// other
+	inline QiControlThread control_thread;
 	inline QiDisplayUpdateThread display_update;
 	inline RECT primaryScreen = {};
 	inline RECT virtualScreen = {};

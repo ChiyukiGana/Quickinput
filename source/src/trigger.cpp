@@ -18,24 +18,24 @@ namespace QiTr
 		// click
 		for (auto& c : Qi::click.clickers)
 		{
-			if (!c.state || !c.key1 || !c.key2) continue;
+			if (!c.state || !c.key1 || !c.key2 || vk != c.key1) continue;
 			if (c.mode == Clicker::press)
 			{
 				if (state[c.key1])
 				{
 					if (!c.thread.active())
 					{
-						c.thread.start(&c);
 						if (Qi::set.showTips && !Qi::ui.pop.qce.t.isEmpty()) QiFn::QuickClickPop(&c, true);
+						c.thread.start(&c);
 						if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.qce.s, false);
 					}
 				}
 				else
 				{
-					if (c.thread.active())
+					if (c.count == 0 && c.thread.active())
 					{
-						c.thread.stop();
 						if (Qi::set.showTips && !Qi::ui.pop.qcd.t.isEmpty()) QiFn::QuickClickPop(&c, false);
+						c.thread.stop();
 						if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.qcd.s, false);
 					}
 				}
@@ -46,17 +46,23 @@ namespace QiTr
 				{
 					if (c.thread.active())
 					{
-						c.thread.stop();
 						if (Qi::set.showTips && !Qi::ui.pop.qcd.t.isEmpty()) QiFn::QuickClickPop(&c, false);
+						c.thread.stop();
 						if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.qcd.s, false);
 					}
 					else
 					{
-						c.thread.start(&c);
 						if (Qi::set.showTips && !Qi::ui.pop.qce.t.isEmpty()) QiFn::QuickClickPop(&c, true);
+						c.thread.start(&c);
 						if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.qce.s, false);
 					}
 				}
+			}
+			else if (c.mode == Clicker::bind || c.mode == Clicker::replace)
+			{
+				if (Qi::set.showTips && !Qi::ui.pop.qce.t.isEmpty()) QiFn::QuickClickPop(&c, true);
+				QiFn::Key(c.key2, state[c.key1]);
+				if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.qce.s, false);
 			}
 		}
 		// macros
@@ -80,14 +86,14 @@ namespace QiTr
 				{
 					if (macro.thread.run_active())
 					{
-						macro.thread.stop();
 						if (Qi::set.showTips && !macro.hideState && !Qi::ui.pop.swd.t.isEmpty()) QiFn::MacroPop(&macro, false);
+						macro.thread.stop();
 						if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.swd.s, false);
 					}
 					else
 					{
-						macro.thread.run_start(&macro);
 						if (Qi::set.showTips && !macro.hideState && !Qi::ui.pop.swe.t.isEmpty()) QiFn::MacroPop(&macro, true);
+						macro.thread.run_start(&macro);
 						if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.swe.s, false);
 					}
 				}
@@ -98,16 +104,16 @@ namespace QiTr
 				const bool k2 = macro.key2 ? state[macro.key2] : true;
 				if (k1 && k2)
 				{
-					macro.thread.run_start(&macro);
 					if (Qi::set.showTips && !macro.hideState && !Qi::ui.pop.dwe.t.isEmpty()) QiFn::MacroPop(&macro, true);
+					macro.thread.run_start(&macro);
 					if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.dwe.s, false);
 				}
 				else
 				{
 					if (macro.count == 0 && macro.thread.run_active())
 					{
-						macro.thread.stop();
 						if (Qi::set.showTips && !macro.hideState && !Qi::ui.pop.dwd.t.isEmpty()) QiFn::MacroPop(&macro, false);
+						macro.thread.stop();
 						if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.dwd.s, false);
 					}
 				}
@@ -121,16 +127,16 @@ namespace QiTr
 					macro.keyAll = true;
 					if (macro.count == 0 && macro.thread.run_active())
 					{
-						macro.thread.stop();
 						if (Qi::set.showTips && !macro.hideState && !Qi::ui.pop.upd.t.isEmpty()) QiFn::MacroPop(&macro, false);
+						macro.thread.stop();
 						if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.upd.s, false);
 					}
 				}
 				else if (macro.keyAll)
 				{
 					macro.keyAll = false;
-					macro.thread.run_start(&macro);
 					if (Qi::set.showTips && !macro.hideState && !Qi::ui.pop.upe.t.isEmpty()) QiFn::MacroPop(&macro, true);
+					macro.thread.run_start(&macro);
 					if (Qi::set.audFx) QiFn::SoundPlay(Qi::ui.pop.upe.s, false);
 				}
 			}
@@ -150,7 +156,7 @@ namespace QiTr
 #ifdef Q_KEYEDIT_PAD_ENABLED
 				if (Qi::set.pad) Qi::xboxpad.setStateEvent([](short keyCode, short state) {
 					Qi::keyState[keyCode] = (bool)state;
-					std::array<bool, Qi::key_size> t(Qi::keyState);
+					Qi::KeyMap t(Qi::keyState);
 					Trigger(keyCode, t.data());
 					}, true);
 #endif
@@ -175,7 +181,9 @@ namespace QiTr
 		{
 			Qi::curBlock = 0;
 			Qi::keyBlock.clear();
+			Qi::keyReplace.fill(false);
 			Qi::macroActive.clear();
+			for (auto& c : Qi::click.clickers) if (c.state && c.mode == Clicker::replace) Qi::keyReplace[c.key1] = true;
 			for (auto& g : Qi::macroGroups) for (auto& m : g.macros) if (m.state && (m.key1 || m.key2))
 			{
 				m.keyAll = false;

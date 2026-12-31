@@ -94,7 +94,7 @@ void RecordInput(BYTE vk, bool state, POINT pt)
 	}
 }
 
-void InputTask(BYTE key, bool press, POINT cursor, std::array<bool, Qi::key_size> keyState)
+void InputTask(BYTE key, bool press, POINT cursor, Qi::KeyMap keyState)
 {
 	if (Qi::recordState)
 	{
@@ -137,21 +137,21 @@ bool _stdcall InputHookT::InputProc(BYTE key, bool press, POINT cursor, PULONG_P
 			if (!Qi::keyState[key])
 			{
 				Qi::keyState[key] = press;
-				inputQueue.enqueue(InputTask, key, press, cursor, Qi::keyState);
+				inputQueue.post(InputTask, key, press, cursor, Qi::keyState);
 			}
 		}
 		else
 		{
 			Qi::keyState[key] = press;
-			inputQueue.enqueue(InputTask, key, press, cursor, Qi::keyState);
+			inputQueue.post(InputTask, key, press, cursor, Qi::keyState);
 		}
 		// block
-		if (Qi::run && Qi::keyBlock[key]) return true;
+		if (Qi::run && (Qi::keyBlock[key] || Qi::keyReplace[key])) return true;
 	}
 	// cursor
 	else
 	{
-		if (Qi::recording) inputQueue.enqueue(InputTask, 0, 0, cursor, Qi::keyState);
+		if (Qi::recording) inputQueue.post(InputTask, 0, 0, cursor, Qi::keyState);
 		// block
 		if (Qi::run && (Qi::curBlock > 0 || Qi::keyBlock[0])) return true;
 	}

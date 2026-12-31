@@ -6,9 +6,10 @@ enum TableColumn
 	TableColumn_click,
 	TableColumn_mode,
 	TableColumn_interval,
+	TableColumn_count,
 	TableColumn_state,
 	TableColumn_add,
-	TableColumn_count
+	TableColumnCount
 };
 
 ClickUi::ClickUi(QWidget* parent) : QWidget(parent)
@@ -36,10 +37,12 @@ void ClickUi::Init()
 	ui.table->horizontalHeader()->setSectionResizeMode(TableColumn_click, QHeaderView::ResizeMode::Stretch);
 	ui.table->horizontalHeader()->setSectionResizeMode(TableColumn_mode, QHeaderView::ResizeMode::Stretch);
 	ui.table->horizontalHeader()->setSectionResizeMode(TableColumn_interval, QHeaderView::ResizeMode::Fixed);
+	ui.table->horizontalHeader()->setSectionResizeMode(TableColumn_count, QHeaderView::ResizeMode::Fixed);
 	ui.table->horizontalHeader()->setSectionResizeMode(TableColumn_state, QHeaderView::ResizeMode::Fixed);
 	ui.table->horizontalHeader()->setSectionResizeMode(TableColumn_add, QHeaderView::ResizeMode::Fixed);
 
 	ui.table->setColumnWidth(TableColumn_interval, 80);
+	ui.table->setColumnWidth(TableColumn_count, 80);
 	ui.table->setColumnWidth(TableColumn_state, 50);
 	ui.table->setColumnWidth(TableColumn_add, 50);
 }
@@ -152,6 +155,8 @@ void ClickUi::TableUpdate(int index)
 			mode->lineEdit()->setAlignment(Qt::AlignCenter);
 			mode->addItem("按下");
 			mode->addItem("切换");
+			mode->addItem("关联");
+			mode->addItem("替换");
 			QStandardItemModel* model = reinterpret_cast<QStandardItemModel*>(mode->view()->model());
 			for (size_t i = 0; i < model->rowCount(); i++) model->item(i)->setTextAlignment(Qt::AlignCenter);
 			mode->setView(new QListView());
@@ -186,6 +191,24 @@ void ClickUi::TableUpdate(int index)
 			connect(interval, &QSpinBox::valueChanged, this, [this, index](int value) { if (updating) return; Qi::click.clickers[index].interval = value; QiJson::SaveJson(); });
 		}
 		interval->setValue(click.interval);
+	}
+	{
+		QSpinBox* count = reinterpret_cast<QSpinBox*>(ui.table->cellWidget(index, TableColumn_count));
+		if (!count)
+		{
+			ui.table->setCellWidget(index, TableColumn_count, count = new QSpinBox());
+			count->setButtonSymbols(QAbstractSpinBox::NoButtons);
+			count->setMinimum(0);
+			count->setMaximum(1000000);
+			style_set_group(count, "line_edit");
+			count->style()->unpolish(count);
+			count->style()->polish(count);
+			count->update();
+			count->setStyleSheet("margin-left:5px;margin-right:5px;margin-top:2px;margin-bottom:2px");
+
+			connect(count, &QSpinBox::valueChanged, this, [this, index](int value) { if (updating) return; Qi::click.clickers[index].count = value; QiJson::SaveJson(); });
+		}
+		count->setValue(click.count);
 	}
 	{
 		QTableWidgetItem* item = ui.table->item(index, TableColumn_state);

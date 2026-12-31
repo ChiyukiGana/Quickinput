@@ -173,6 +173,7 @@ void SettingsUi::Init()
 	ui.hideDefault_check->setChecked(sets.minMode);
 	ui.pad_check->setChecked(sets.pad);
 	ui.allScreen_check->setChecked(sets.allScreen);
+	ui.force_break_check->setChecked(sets.forceBreak);
 	ui.start_check->setChecked(Task::Find(L"QuickInput"));
 }
 void SettingsUi::Event()
@@ -295,6 +296,7 @@ void SettingsUi::Event()
 	connect(ui.hideDefault_check, &QCheckBox::toggled, this, [this](bool state) { sets.minMode = state; QiJson::SaveJson(); });
 	connect(ui.pad_check, &QCheckBox::toggled, this, [this](bool state) { sets.pad = state; Qi::widget.keyEditReload(); QiJson::SaveJson(); });
 	connect(ui.allScreen_check, &QCheckBox::toggled, this, [this](bool state) { sets.allScreen = state; QiJson::SaveJson(); });
+	connect(ui.force_break_check, &QCheckBox::toggled, this, [this](bool state) { sets.forceBreak = state; QiJson::SaveJson(); });
 	connect(ui.start_check, &QCheckBox::toggled, this, [this] {
 		if (Task::Find(L"QuickInput"))
 		{
@@ -328,6 +330,7 @@ void SettingsUi::StyleGroup()
 	style_set_group(ui.hideDefault_check, "check");
 	style_set_group(ui.pad_check, "check");
 	style_set_group(ui.allScreen_check, "check");
+	style_set_group(ui.force_break_check, "check");
 	style_set_group(ui.start_check, "check");
 
 	style_set_group(ui.lang_combo, "combo");
@@ -395,6 +398,7 @@ void SettingsUi::LoadLanguage()
 		lang_save_t(ui.pad_label);
 #endif
 		lang_save_t(ui.allScreen_label);
+		lang_save_t(ui.force_break_label);
 		lang_save_t(ui.start_label);
 	});
 	lang_load_t(ui.readme_label);
@@ -432,6 +436,7 @@ void SettingsUi::LoadLanguage()
 	lang_load_t(ui.pad_label);
 #endif
 	lang_load_t(ui.allScreen_label);
+	lang_load_t(ui.force_break_label);
 	lang_load_t(ui.start_label);
 }
 

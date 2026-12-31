@@ -46,6 +46,7 @@ namespace Qi
 			json.insert("minMode", (bool)set.minMode);
 			json.insert("pad", (bool)set.pad);
 			json.insert("allScreen", (bool)set.allScreen);
+			json.insert("forceBreak", (bool)set.forceBreak);
 			json.insert("tabLock", (bool)set.tabLock);
 			json.insert("tabHideTip", (bool)set.tabHideTip);
 			json.insert("markPoint", (bool)set.markPoint);
@@ -74,6 +75,7 @@ namespace Qi
 				click.insert("key1", (int)i.key1);
 				click.insert("key2", (int)i.key2);
 				click.insert("intv", (int)i.interval);
+				click.insert("count", (int)i.count);
 				click.insert("mode", (int)i.mode);
 				clicks.append(std::move(click));
 			}
@@ -159,6 +161,7 @@ namespace Qi
 				set.minMode = json.value("minMode").toBool();
 				set.pad = json.value("pad").toBool();
 				set.allScreen = json.value("allScreen").toBool();
+				set.forceBreak = json.value("forceBreak").toBool();
 				set.tabLock = json.value("tabLock").toBool();
 				set.tabHideTip = json.value("tabHideTip").toBool();
 				set.markPoint = json.value("markPoint").toBool();
@@ -186,6 +189,7 @@ namespace Qi
 					clicker.key1 = click.value("key1").toInt();
 					clicker.key2 = click.value("key2").toInt();
 					clicker.interval = click.value("intv").toInt();
+					clicker.count = click.value("count").toInt();
 					clicker.mode = click.value("mode").toInt();
 					Qi::click.clickers.append(std::move(clicker));
 				}

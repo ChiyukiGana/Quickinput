@@ -26,7 +26,7 @@ public:
 		setContextMenuPolicy(Qt::ContextMenuPolicy::NoContextMenu);
 		m_menu.addAction(&m_system);
 		m_menu.setProperty(Prop::style_group, "context_menu");
-		connect(&m_system, &QAction::triggered, this, [this] { QString file = QFileDialog::getOpenFileName(this, m_title, m_dir, m_type); if (!file.isEmpty()) QLineEdit::setText(QDir::toNativeSeparators(file)); });
+		connect(&m_system, &QAction::triggered, this, [this] { QString file = QFileDialog::getOpenFileName(this, m_title, m_dir, m_type); if (!file.isEmpty()) QLineEdit::setText(QDir::toNativeSeparators(file)), textEdited(QLineEdit::text()); });
 	}
 
 	void setDialog(const QString& title, const QString type, const QString dir)

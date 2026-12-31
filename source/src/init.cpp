@@ -912,6 +912,7 @@ void Qi::init()
         auto size = System::physPrimaryScreenSize();
         Qi::primaryScreen = { 0, 0, size.cx - 1, size.cy - 1 };
         Qi::virtualScreen = System::virtualScreenRect();
+        Qi::control_thread.start();
         Qi::display_update.start();
         QiJson::LoadJson();
         

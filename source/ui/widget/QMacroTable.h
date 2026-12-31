@@ -76,10 +76,10 @@ public:
 			table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeMode::Stretch);
 			table->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
 			table->horizontalHeader()->installEventFilter(this);
+			table->horizontalHeader()->viewport()->installEventFilter(this);
 			table->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeMode::Fixed);
 			table->verticalHeader()->setDefaultAlignment(Qt::AlignCenter);
 			table->verticalHeader()->setDefaultSectionSize(0);
-			table->verticalHeader()->installEventFilter(this);
 			table->setSelectionBehavior(QAbstractItemView::SelectionBehavior::SelectRows);
 			table->setShowGrid(false);
 			table->setDropIndicatorShown(false);
@@ -314,10 +314,7 @@ private:
 		{
 			QWheelEvent* w = static_cast<QWheelEvent*>(event);
 			QScrollBar* sb = verticalScrollBar();
-			if (sb)
-			{
-				sb->setValue(sb->value() - w->angleDelta().y());
-			}
+			if (sb) sb->setValue(sb->value() - w->angleDelta().y());
 			return true;
 		}
 		return QTableWidget::eventFilter(sender, event);

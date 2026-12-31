@@ -147,6 +147,12 @@ public:
 	void start(const std::string& code);
 };
 
+class QiControlThread : public QiThreadManager
+{
+public:
+	void start();
+};
+
 class QiDisplayUpdateThread : public QiThreadManager
 {
 public:

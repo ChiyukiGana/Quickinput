@@ -54,6 +54,9 @@ namespace Qi
 	constexpr int key_size = 255;
 #endif
 	constexpr int ocr_thread_max = 8;
+
+	using KeyMap = std::array<bool, Qi::key_size>;
+
 	inline std::atomic_bool run = false; // is macro runable
 	inline std::atomic_int debug = 0;
 	inline const QString dir = QDir::fromNativeSeparators(QString::fromStdWString(Path::RemoveFile(Process::exePath())));

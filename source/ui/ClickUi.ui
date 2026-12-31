@@ -57,8 +57,14 @@
 
 控制键：要控制点击的按键
 点击键：要点击的按键
-控制模式：按下（按下点击，松开结束）切换（按下点击，再次按下结束）
-间隔：多少毫秒点击一次</string>
+间隔：多少毫秒点击一次
+次数：0=无限次
+
+控制模式：
+  按下（按下点击，松开结束）
+  切换（按下点击，再次按下结束）
+  关联（控制键状态和点击键绑定）
+  替换（控制键替换为点击键）</string>
      </property>
      <property name="editTriggers">
       <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
@@ -90,6 +96,11 @@
      <column>
       <property name="text">
        <string>间隔</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>次数</string>
       </property>
      </column>
      <column>

@@ -1,6 +1,6 @@
 ﻿#include "inc_header.h"
 
-struct QiMacroWorker : QiWorkerWithArgs<bool,Macro*,std::condition_variable&>
+struct QiMacroWorker : QiWorkerWithArgs<bool, Macro*, std::condition_variable&>
 {
 	bool running = true;
 	Macro* macro = nullptr;
@@ -57,7 +57,7 @@ struct QiMacroWorker : QiWorkerWithArgs<bool,Macro*,std::condition_variable&>
 							}
 						}
 						Qi::curBlock -= macro->curBlock;
-						
+
 						// end actions
 						if (Qi::run) macro->thread.end_start(macro);
 
@@ -184,12 +184,25 @@ struct QiClickerWorker : QiWorkerWithArgs<Clicker*>
 		if (clicker->interval > 200) dmax = 70, dmin = 30, umax = umin = clicker->interval - 200;
 		else if (clicker->interval > 1) dmax = umax = (clicker->interval >> 1) + (clicker->interval >> 2), dmin = umin = (clicker->interval >> 1) - (clicker->interval >> 2);
 		else if (clicker->interval == 1) dmax = umax = 1, dmin = umin = 0;
-		while (Qi::run && !m_stop)
+		if (clicker->mode == Clicker::Mode::toggle || clicker->count < 1)
 		{
-			Input::State(clicker->key2, true, Qi::key_info);
-			sleep(Rand(dmax, dmin));
-			Input::State(clicker->key2, false, Qi::key_info);
-			sleep(Rand(umax, umin));
+			while (Qi::run && !m_stop)
+			{
+				Input::State(clicker->key2, true, Qi::key_info);
+				sleep(Rand(dmax, dmin));
+				Input::State(clicker->key2, false, Qi::key_info);
+				sleep(Rand(umax, umin));
+			}
+		}
+		else
+		{
+			for (int i = 0; i < clicker->count && Qi::run && !m_stop; i++)
+			{
+				Input::State(clicker->key2, true, Qi::key_info);
+				sleep(Rand(dmax, dmin));
+				Input::State(clicker->key2, false, Qi::key_info);
+				sleep(Rand(umax, umin));
+			}
 		}
 	}
 };
@@ -248,6 +261,58 @@ void QiScriptTestThread::start(const std::string& code)
 	std::unique_lock lock(mutex);
 	QiThreadManager::start<QiScriptTestWorker>(code, reinterpret_cast<std::condition_variable&>(cv));
 	cv.wait(lock);
+}
+
+
+struct QiControlWorker : QiWorker
+{
+	void run() override
+	{
+		while (true)
+		{
+			if (Qi::set.forceBreak)
+			{
+				if (Qi::set.recKey && Input::isPress(Qi::set.recKey))
+				{
+					const std::chrono::system_clock::time_point startTime = std::chrono::system_clock::now();
+					while (Input::isPress(Qi::set.recKey))
+					{
+						const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - startTime);
+						if (elapsed.count() >= 3000)
+						{
+							ExitProcess(0);
+						}
+						Sleep(100);
+					}
+				}
+				if (Qi::set.key1 || Qi::set.key2)
+				{
+					if ((Qi::set.key1 ? Input::isPress(Qi::set.key1) : true) && (Qi::set.key2 ? Input::isPress(Qi::set.key2) : true))
+					{
+						const std::chrono::system_clock::time_point startTime = std::chrono::system_clock::now();
+						while ((Qi::set.key1 ? Input::isPress(Qi::set.key1) : true) && (Qi::set.key2 ? Input::isPress(Qi::set.key2) : true))
+						{
+							const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - startTime);
+							if (elapsed.count() >= 2000)
+							{
+								Qi::run = false;
+								QiTr::QiHook(false);
+								QiTr::QiState(false);
+								break;
+							}
+							Sleep(100);
+						}
+						while ((Qi::set.key1 ? Input::isPress(Qi::set.key1) : true) && (Qi::set.key2 ? Input::isPress(Qi::set.key2) : true));
+					}
+				}
+			}
+			Sleep(100);
+		}
+	}
+};
+void QiControlThread::start()
+{
+	QiThreadManager::start<QiControlWorker>();
 }
 
 

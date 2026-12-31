@@ -63,7 +63,7 @@
       <string notr="true">font-size:20px</string>
      </property>
      <property name="text">
-      <string>2026-12-30</string>
+      <string>2026-12-31</string>
      </property>
      <property name="textFormat">
       <enum>Qt::TextFormat::PlainText</enum>
@@ -79,10 +79,10 @@
       </sizepolicy>
      </property>
      <property name="text">
-      <string>增加自动启用模式
-修复折叠宏不可滚动
-修复编辑初始化脚本时可触发
-修复隐藏状态切换后显示错误</string>
+      <string>增加紧急停止模式
+增加点击功能的次数选项，关联和替换模式
+修复音频编辑选择文件无效
+修复折叠组内容过多滚动失灵</string>
      </property>
      <property name="textFormat">
       <enum>Qt::TextFormat::PlainText</enum>
